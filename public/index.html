@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f9">
+  <title>My Stock</title>
+  <link rel="icon" type="image/svg+xml" href="/ystory52-logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js?v=index-meta-layout-v2" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="My Stock 홈"><img class="brand-logo" src="/ystory52-logo.svg" alt=""><span class="brand-name">My Stock</span></a>
+      <div class="top-meta"><span class="market-dot"></span><span>KR MARKET</span><span class="meta-divider"></span><span id="today-label">SEOUL</span></div>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div class="eyebrow"><span class="eyebrow-line"></span> MARKET OVERVIEW <span class="eyebrow-count">—</span></div>
+        <div class="intro-row"><div><h1>My Stock <span class="title-secondary"> - YStory52 금융자본 투자현황</span></h1></div></div>
+      </section>
+
+      <section class="portfolio-summary" aria-label="보유 종목 평가 요약">
+        <div class="portfolio-title"><div><div class="eyebrow"><span class="eyebrow-line"></span> PORTFOLIO</div><h2>YStory52 주식 평가 현황</h2></div><span id="portfolio-status" class="portfolio-status">매입단가와 수량을 입력하면 계산됩니다.</span></div>
+        <div class="portfolio-grid">
+          <article class="portfolio-metric"><span>보유 종목</span><strong id="holding-count">0<span>개</span></strong></article>
+          <article class="portfolio-metric"><span>총 매입금액</span><strong id="invested-total">—</strong></article>
+          <article class="portfolio-metric"><span>총 평가금액</span><strong id="market-total">—</strong></article>
+          <article class="portfolio-metric portfolio-profit"><span>평가손익 <small id="portfolio-return">—</small></span><strong id="profit-total">—</strong></article>
+        </div>
+      </section>
+
+      <section class="index-overview" aria-label="시장 지수">
+        <p class="subtitle">코스피·코스닥 지수와 관심 종목 흐름을 확인하세요.</p>
+        <section class="market-strip" aria-label="데이터 정보">
+          <div class="strip-item"><span class="strip-label">DATA SOURCE</span><span class="strip-value">한국투자증권 실시간 WebSocket</span></div><div class="strip-rule"></div>
+          <div class="strip-item"><span class="strip-label">WATCHLIST</span><span id="watch-count" class="strip-value">—</span></div><div class="strip-rule"></div>
+          <div class="strip-item strip-update"><span class="strip-label">LAST UPDATED</span><span class="strip-value" id="updated-at">—</span></div>
+        </section>
+        <div class="index-grid">
+        <article class="index-card"><div class="index-heading"><span class="index-dot"></span><span>KOSPI</span><span class="index-label">종합지수</span></div><div id="kospi-price" class="index-price">—</div><div id="kospi-change" class="index-change">지수 조회 중</div></article>
+        <article class="index-card"><div class="index-heading"><span class="index-dot index-dot-blue"></span><span>KOSDAQ</span><span class="index-label">종합지수</span></div><div id="kosdaq-price" class="index-price">—</div><div id="kosdaq-change" class="index-change">지수 조회 중</div></article>
+        </div>
+      </section>
+
+      <div id="notice" class="notice" role="status" hidden></div>
+
+      <details id="manager-panel" class="manager-panel">
+        <summary><span><strong>종목 관리</strong><small>목록 추가 · 수정 · 삭제</small></span><span id="manager-caret" class="manager-caret">＋</span></summary>
+        <div class="manager-content">
+          <form id="stock-form" class="stock-form">
+            <input id="stock-id" type="hidden">
+            <label>종목코드<input id="stock-code" name="code" maxlength="6" placeholder="예: 005930" required></label>
+            <label>종목명<input id="stock-name" name="name" maxlength="80" placeholder="종목명" required></label>
+            <label>구분<select id="stock-type" name="type"><option value="ETF">ETF</option><option value="주식">주식</option></select></label>
+            <label>표시 그룹<select id="stock-group" name="group"><option value="KOSPI">KOSPI</option><option value="KOSDAQ">KOSDAQ</option></select></label>
+            <label>매입단가<input id="stock-purchase-price" name="purchasePrice" type="number" min="0" max="1000000000" step="1" value="0" inputmode="numeric"></label>
+            <label>보유수량<input id="stock-quantity" name="quantity" type="number" min="0" max="1000000000" step="1" value="0" inputmode="numeric"></label>
+            <div class="form-actions"><button id="save-stock" class="primary-button" type="submit">종목 추가</button><button id="cancel-edit" class="secondary-button" type="button" hidden>취소</button></div>
+          </form>
+          <div class="management-list"><div class="management-header"><span>등록 종목</span><span id="manager-count">0개</span></div><div id="management-rows"></div></div>
+        </div>
+      </details>
+
+      <div id="stock-sections" aria-live="polite" aria-label="관심 종목 시세"></div>
+
+      <section class="info-row"><div class="info-icon">i</div><p>장중에는 한국투자증권 WebSocket 체결가를 표시하고, 장 마감 후에는 현재가 조회 결과로 마지막 종가를 표시합니다. 투자 참고용입니다.</p></section>
+    </main>
+    <footer><span class="footer-brand"><img class="footer-logo" src="/ystory52-logo.svg" alt="">MY STOCK <span class="footer-dot">·</span> YStory52</span><span>시세 정보는 투자 참고용이며 투자 판단의 책임은 이용자에게 있습니다.</span></footer>
+  </div>
+</body>
+</html>

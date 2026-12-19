@@ -1,0 +1,29 @@
+{
+  "name": "kis-stock-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SQLite로 관심 종목을 관리하고 KIS 지수와 주가를 조회하는 사이트",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "build:css": "tailwindcss -i ./src/input.css -o ./public/styles.css",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./public/styles.css --watch"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "sqlite3": "^6.0.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.0",
+    "tailwindcss": "^4.3.0"
+  },
+  "overrides": {
+    "tar": "^8.0.2"
+  }
+}
