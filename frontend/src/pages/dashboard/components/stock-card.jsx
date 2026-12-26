@@ -21,6 +21,30 @@ export const StockCard = ({
    const positionProfit = quantity > 0 && Number.isFinite(positionValue) ? positionValue - cost : NaN;
    const positionReturn = cost > 0 && Number.isFinite(positionProfit) ? (positionProfit / cost) * 100 : NaN;
    const profitColor = getProfitLossColor(positionProfit);
+   const previousClose = Number(quote?.previousClose);
+   const hasPreviousClose = Number.isFinite(previousClose) && previousClose > 0;
+   const previousDayProfit = quantity > 0 && hasPrice && hasPreviousClose
+      ? (Number(price) - previousClose) * quantity
+      : NaN;
+   const previousDayRate = hasPrice && hasPreviousClose
+      ? ((Number(price) - previousClose) / previousClose) * 100
+      : NaN;
+   const previousDayColor = getProfitLossColor(previousDayProfit);
+   const referencePrice = Number(price);
+   const getReferencePercent = (value) => {
+      const amount = Number(value);
+      if (!Number.isFinite(amount) || !(referencePrice > 0)) return null;
+      return ((amount - referencePrice) / referencePrice) * 100;
+   };
+   const formatReferencePercent = (value) => {
+      const percent = getReferencePercent(value);
+      if (percent === null) return '—';
+      return `${percent > 0 ? '+' : ''}${formatNumber(percent, 2)}%`;
+   };
+   const getReferencePercentColor = (value) => {
+      const percent = getReferencePercent(value);
+      return percent === null ? 'text-neutral-400' : getProfitLossColor(percent);
+   };
 
    const isStock = stock.type === '주식';
    const mark = isStock ? stock.name.slice(0, 1) : 'E';
@@ -46,9 +70,6 @@ export const StockCard = ({
                   </p>
                </div>
             </div>
-            <span className='shrink-0 rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-0.5 text-[10px] font-semibold text-neutral-500'>
-               {stock.type}
-            </span>
          </div>
 
          <div className='py-4'>
@@ -83,19 +104,35 @@ export const StockCard = ({
                <p className='text-[11px] text-neutral-500 truncate'>
                   보유 {formatNumber(quantity)}주 · 매입단가 {formatWon(purchasePrice)}
                </p>
+               <p className='mt-0.5 text-xs font-semibold text-neutral-600 tabular-nums'>
+                  매입금액 {quantity > 0 ? formatWon(cost) : '—'}
+               </p>
                <p className='mt-0.5 text-xs font-semibold text-neutral-700 tabular-nums'>
                   평가금액 {quantity > 0 && hasPrice ? formatWon(positionValue) : '—'}
                </p>
             </div>
             <div className='shrink-0 text-right'>
                <p className='text-[10px] text-neutral-400'>평가손익</p>
-               <p className={`text-xs font-bold tabular-nums ${profitColor}`}>
-                  {quantity > 0 && hasPrice ? formatSignedWon(positionProfit) : '—'}
+               <p className='flex items-baseline justify-end gap-1 whitespace-nowrap'>
+                  <span className={`text-xs font-bold tabular-nums ${profitColor}`}>
+                     {quantity > 0 && hasPrice ? formatSignedWon(positionProfit) : '—'}
+                  </span>
+                  <span className={`text-[10px] tabular-nums ${Number.isFinite(positionReturn) ? profitColor : 'text-neutral-400'}`}>
+                     {Number.isFinite(positionReturn)
+                        ? `(${positionReturn > 0 ? '+' : ''}${formatNumber(positionReturn, 2)}%)`
+                        : '—'}
+                  </span>
                </p>
-               <p className={`text-xs tabular-nums ${Number.isFinite(positionReturn) ? profitColor : 'text-neutral-400'}`}>
-                  {Number.isFinite(positionReturn)
-                     ? `(${positionReturn > 0 ? '+' : ''}${formatNumber(positionReturn, 2)}%)`
-                     : '수량·시세 입력 필요'}
+               <p className='mt-1.5 text-[10px] text-neutral-400'>전일비손익</p>
+               <p className='flex items-baseline justify-end gap-1 whitespace-nowrap'>
+                  <span className={`text-xs font-bold tabular-nums ${previousDayColor}`}>
+                     {Number.isFinite(previousDayProfit) ? formatSignedWon(previousDayProfit) : '—'}
+                  </span>
+                  <span className={`text-[10px] tabular-nums ${Number.isFinite(previousDayRate) ? previousDayColor : 'text-neutral-400'}`}>
+                     {Number.isFinite(previousDayRate)
+                        ? `(${previousDayRate > 0 ? '+' : ''}${formatNumber(previousDayRate, 2)}%)`
+                        : '—'}
+                  </span>
                </p>
             </div>
          </div>
@@ -106,18 +143,27 @@ export const StockCard = ({
                <strong className='block mt-0.5 text-xs font-semibold text-neutral-700 tabular-nums truncate'>
                   {quote ? `${formatNumber(quote.open)}원` : '—'}
                </strong>
+               <small className={`mt-0.5 block text-[10px] tabular-nums ${getReferencePercentColor(quote?.open)}`}>
+                  {formatReferencePercent(quote?.open)}
+               </small>
             </div>
             <div>
                <span className='block text-[10px] text-neutral-400'>고가</span>
                <strong className='block mt-0.5 text-xs font-semibold text-neutral-700 tabular-nums truncate'>
                   {quote ? `${formatNumber(quote.high)}원` : '—'}
                </strong>
+               <small className={`mt-0.5 block text-[10px] tabular-nums ${getReferencePercentColor(quote?.high)}`}>
+                  {formatReferencePercent(quote?.high)}
+               </small>
             </div>
             <div>
                <span className='block text-[10px] text-neutral-400'>저가</span>
                <strong className='block mt-0.5 text-xs font-semibold text-neutral-700 tabular-nums truncate'>
                   {quote ? `${formatNumber(quote.low)}원` : '—'}
                </strong>
+               <small className={`mt-0.5 block text-[10px] tabular-nums ${getReferencePercentColor(quote?.low)}`}>
+                  {formatReferencePercent(quote?.low)}
+               </small>
             </div>
             <div>
                <span className='block text-[10px] text-neutral-400'>거래량</span>

@@ -5,7 +5,7 @@ const INDEX_ITEMS = [
    { key: 'KOSDAQ', label: '종합지수', dotClass: 'bg-blue-600' },
 ];
 
-export const IndexOverview = ({ indices, formatNumber, getProfitLossColor }) => {
+export const IndexOverview = ({ indices, investorFlows, formatNumber, getProfitLossColor }) => {
    return (
       <section aria-label='시장 지수' className='mb-6'>
          <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
@@ -35,6 +35,28 @@ export const IndexOverview = ({ indices, formatNumber, getProfitLossColor }) => 
                            ? `${sign}${formatNumber(delta, 2)} (${sign}${formatNumber(quote.changeRate, 2)}%)`
                            : '지수 조회 중'}
                      </p>
+                  <div className='mt-4 border-t border-neutral-100 pt-3'>
+                     <p className='mb-2 text-[10px] font-medium text-neutral-400'>당일 순매수 (억원)</p>
+                     <div className='grid grid-cols-3 gap-2'>
+                        {[
+                           ['개인', investorFlows[key]?.individual],
+                           ['외국인', investorFlows[key]?.foreign],
+                           ['기관종합', investorFlows[key]?.institution],
+                        ].map(([name, value]) => {
+                           const amount = Number(value);
+                           const amountColor = Number.isFinite(amount) ? getProfitLossColor(amount) : 'text-neutral-400';
+                           const displayValue = value === null || value === undefined ? '—' : formatNumber(amount, 1);
+                           return (
+                              <div key={name} className='min-w-0'>
+                                 <span className='block text-[10px] text-neutral-500'>{name}</span>
+                                 <strong className={`mt-0.5 block truncate text-xs font-semibold tabular-nums ${amountColor}`}>
+                                    {displayValue}
+                                 </strong>
+                              </div>
+                           );
+                        })}
+                     </div>
+                  </div>
                   </article>
                );
             })}

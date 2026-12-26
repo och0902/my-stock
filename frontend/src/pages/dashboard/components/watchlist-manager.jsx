@@ -34,8 +34,8 @@ export const WatchlistManager = ({
             className='w-full flex items-center justify-between px-5 py-4 text-left hover:bg-neutral-50 transition duration-150'
          >
             <div>
-               <span className='block text-sm font-bold text-neutral-800'>종목 관리</span>
-               <span className='block text-xs text-neutral-500 mt-0.5'>관심 종목 추가 · 수정 · 삭제 · 순서 이동</span>
+               <h2 className='text-lg md:text-xl font-bold text-neutral-800'>종목 관리</h2>
+               <span className='block text-xs text-neutral-500 mt-0.5'>관심 종목 추가 · 순서 이동 · 수정 · 삭제</span>
             </div>
             <ChevronDownIcon
                className={`h-5 w-5 text-neutral-500 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
@@ -163,8 +163,10 @@ export const WatchlistManager = ({
                                           <div className='min-w-0'>
                                              <p className='text-xs font-bold text-neutral-800 truncate'>{stock.name}</p>
                                              <p className='text-[11px] text-neutral-500 tabular-nums mt-0.5'>
-                                                {stock.code} · {stock.type} · 매입 {formatWon(stock.purchasePrice)} ×{' '}
-                                                {formatNumber(stock.quantity)}주
+                                                {stock.code} · {stock.type} ·
+                                                <span className='block sm:ml-1 sm:inline'>
+                                                   매입 {formatWon(stock.purchasePrice)} × {formatNumber(stock.quantity)}주
+                                                </span>
                                              </p>
                                           </div>
                                           <div className='flex items-center gap-1 shrink-0'>

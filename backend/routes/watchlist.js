@@ -1,4 +1,5 @@
 import express from 'express';
+import { getAssetValuationHistory } from '../controllers/asset-valuation-history.js';
 import {
    createWatchlistItem,
    deleteWatchlistItem,
@@ -13,6 +14,8 @@ const router = express.Router({ mergeParams: true });
 router.route('/')
    .get(protect, getWatchlist)
    .post(protect, createWatchlistItem);
+
+router.get('/asset-valuation-history', protect, getAssetValuationHistory);
 
 router.post('/:id/move', protect, moveWatchlistItem);
 

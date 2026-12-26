@@ -32,6 +32,6 @@ watchlistSchema.methods.toClientJSON = function () {
    };
 };
 
-const Watchlist = mongoose.model('Watchlist', watchlistSchema);
+const Watchlist = mongoose.model('Watchlist', watchlistSchema, 'watchlists');
 
 export default Watchlist;

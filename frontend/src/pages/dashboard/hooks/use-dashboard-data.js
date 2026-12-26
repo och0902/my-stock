@@ -21,8 +21,10 @@ const EMPTY_FORM = {
 export const useDashboardData = () => {
    const navigate = useNavigate();
    const [watchlist, setWatchlist] = useState([]);
+   const [assetValuationHistory, setAssetValuationHistory] = useState([]);
    const [quotesByCode, setQuotesByCode] = useState({});
    const [indices, setIndices] = useState({});
+   const [investorFlows, setInvestorFlows] = useState({});
    const [lastUpdated, setLastUpdated] = useState('');
    const [streamStatus, setStreamStatus] = useState('연결 중');
    const [loading, setLoading] = useState(true);
@@ -121,6 +123,17 @@ export const useDashboardData = () => {
       }
    }, [getAuthHeaders, handleUnauthorized, showNotice]);
 
+   const loadAssetValuationHistory = useCallback(async () => {
+      const headers = getAuthHeaders();
+      if (!headers) return;
+      try {
+         const { data } = await axios.get(`${API_BASE_URL}/watchlist/asset-valuation-history`, { headers });
+         setAssetValuationHistory(data.history || []);
+      } catch (err) {
+         if (err.response?.status === 401) handleUnauthorized();
+      }
+   }, [getAuthHeaders, handleUnauthorized]);
+
    const connectWebSocket = useCallback(() => {
       if (unmountedRef.current) return;
       const current = getStoredUserInfo();
@@ -163,11 +176,12 @@ export const useDashboardData = () => {
                nextIndices[idx.name] = idx;
             }
             setIndices(nextIndices);
+            setInvestorFlows(message.investorFlows || {});
 
             if (latestTime) setLastUpdated(latestTime);
             if (message.status) {
                setStreamStatus(message.status);
-               if (message.status === '실시간 연결됨') {
+               if (message.status === '실시간 WebSocket 연결됨') {
                   setNotice((prev) => (prev?.kind === 'info' ? null : prev));
                } else if (message.status !== 'connecting') {
                   setNotice({ message: message.status, kind: 'info' });
@@ -192,9 +206,16 @@ export const useDashboardData = () => {
             }));
          }
 
+         if (message.type === 'investor' && message.flow?.market) {
+            setInvestorFlows((prev) => ({
+               ...prev,
+               [message.flow.market]: message.flow,
+            }));
+         }
+
          if (message.type === 'status' && message.status) {
             setStreamStatus(message.status);
-            if (message.status === '실시간 연결됨') {
+            if (message.status === '실시간 WebSocket 연결됨') {
                setNotice((prev) => (prev?.kind === 'info' ? null : prev));
             } else {
                setNotice({ message: message.status, kind: 'info' });
@@ -223,6 +244,7 @@ export const useDashboardData = () => {
    useEffect(() => {
       unmountedRef.current = false;
       loadWatchlist({ showSpinner: true });
+      loadAssetValuationHistory();
       connectWebSocket();
 
       return () => {
@@ -233,9 +255,14 @@ export const useDashboardData = () => {
             socketRef.current = null;
          }
       };
-   }, [loadWatchlist, connectWebSocket]);
+   }, [loadWatchlist, loadAssetValuationHistory, connectWebSocket]);
 
-   const portfolioSummary = useMemo(() => {
+   useEffect(() => {
+      const historyRefreshTimer = setInterval(loadAssetValuationHistory, 5 * 60 * 1000);
+      return () => clearInterval(historyRefreshTimer);
+   }, [loadAssetValuationHistory]);
+
+   const watchlistSummary = useMemo(() => {
       const holdings = watchlist.filter((stock) => Number(stock.quantity) > 0);
       const investedTotal = holdings.reduce(
          (sum, stock) => sum + Number(stock.purchasePrice || 0) * Number(stock.quantity),
@@ -249,17 +276,48 @@ export const useDashboardData = () => {
       const marketTotal = complete
          ? holdings.reduce(
               (sum, stock) => sum + Number(quotesByCode[stock.code]?.price || 0) * Number(stock.quantity),
-              0
-           )
+               0
+            )
          : NaN;
       const profitTotal = complete ? marketTotal - investedTotal : NaN;
       const returnRate = complete && investedTotal > 0 ? (profitTotal / investedTotal) * 100 : NaN;
+      const hasDayExtremes = complete && holdings.every((stock) => Number(quotesByCode[stock.code]?.high) > 0 && Number(quotesByCode[stock.code]?.low) > 0);
+      const profitHigh = hasDayExtremes
+         ? holdings.reduce((sum, stock) => sum + Number(quotesByCode[stock.code].high) * Number(stock.quantity), 0) - investedTotal
+         : NaN;
+      const profitLow = hasDayExtremes
+         ? holdings.reduce((sum, stock) => sum + Number(quotesByCode[stock.code].low) * Number(stock.quantity), 0) - investedTotal
+         : NaN;
+      const profitHighRate = investedTotal > 0 ? (profitHigh / investedTotal) * 100 : NaN;
+      const profitLowRate = investedTotal > 0 ? (profitLow / investedTotal) * 100 : NaN;
+      const koreaToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const previousDay = [...assetValuationHistory].reverse().find((item) => item.date < koreaToday);
+      const previousCloseComplete = complete && holdings.every((stock) => Number(quotesByCode[stock.code]?.previousClose) > 0);
+      const previousDayMarketTotal = previousCloseComplete
+         ? holdings.reduce(
+              (sum, stock) => sum + Number(quotesByCode[stock.code].previousClose) * Number(stock.quantity),
+              0
+           )
+         : Number(previousDay?.marketTotal);
+      const hasPreviousDayValue = Number.isFinite(previousDayMarketTotal) && previousDayMarketTotal > 0;
+      const previousDayProfit = hasPreviousDayValue && complete ? marketTotal - previousDayMarketTotal : NaN;
+      const previousDayRate = hasPreviousDayValue && complete
+         ? (previousDayProfit / previousDayMarketTotal) * 100
+         : NaN;
+      const previousDayHigh = hasDayExtremes && previousCloseComplete
+         ? holdings.reduce((sum, stock) => sum + (Number(quotesByCode[stock.code].high) - Number(quotesByCode[stock.code].previousClose)) * Number(stock.quantity), 0)
+         : NaN;
+      const previousDayLow = hasDayExtremes && previousCloseComplete
+         ? holdings.reduce((sum, stock) => sum + (Number(quotesByCode[stock.code].low) - Number(quotesByCode[stock.code].previousClose)) * Number(stock.quantity), 0)
+         : NaN;
+      const previousDayHighRate = previousDayMarketTotal > 0 ? previousDayHigh / previousDayMarketTotal * 100 : NaN;
+      const previousDayLowRate = previousDayMarketTotal > 0 ? previousDayLow / previousDayMarketTotal * 100 : NaN;
 
       let statusText = '종목 관리에서 매입단가와 수량을 입력하세요.';
       if (holdings.length > 0 && unpricedCount > 0) {
          statusText = `시세 미확인 ${unpricedCount}개 종목이 있어 평가 합계를 표시하지 않습니다.`;
       } else if (holdings.length > 0) {
-         statusText = '현재가 기준 · 실현손익 및 수수료 제외';
+         statusText = '현재가 기준, 수수료 제외';
       }
 
       return {
@@ -268,10 +326,20 @@ export const useDashboardData = () => {
          marketTotal,
          profitTotal,
          returnRate,
+         profitHigh,
+         profitLow,
+         profitHighRate,
+         profitLowRate,
+         previousDayProfit,
+         previousDayRate,
+         previousDayHigh,
+         previousDayLow,
+         previousDayHighRate,
+         previousDayLowRate,
          complete,
          statusText,
       };
-   }, [watchlist, quotesByCode]);
+   }, [watchlist, quotesByCode, assetValuationHistory]);
 
    const handleFormChange = useCallback((field, value) => {
       setFormValues((prev) => ({
@@ -392,6 +460,7 @@ export const useDashboardData = () => {
       watchlist,
       quotesByCode,
       indices,
+      investorFlows,
       lastUpdated,
       streamStatus,
       loading,
@@ -399,7 +468,8 @@ export const useDashboardData = () => {
       notice,
       formValues,
       managerOpen,
-      portfolioSummary,
+      watchlistSummary,
+      assetValuationHistory,
       setManagerOpen,
       clearNotice,
       formatNumber,

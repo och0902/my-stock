@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../../utils/config.js';
+import { ThemeModeSelector } from '../../components/theme-mode-selector.jsx';
 
-function RegisterPage() {
+function RegisterPage({ themeMode, onThemeModeChange }) {
    const [name, setName] = useState('');
    const [email, setEmail] = useState('');
    const [password, setPassword] = useState('');
@@ -53,6 +54,9 @@ function RegisterPage() {
 
    return (
       <div className='w-full max-w-md mx-4 p-8 bg-white rounded-md shadow-md text-center border border-neutral-100'>
+         <div className='mb-3 flex justify-end'>
+            <ThemeModeSelector value={themeMode} onChange={onThemeModeChange} />
+         </div>
          <div className='flex items-center justify-center gap-2 mb-2'>
             <img src='/ystory52-logo.svg' className='w-8 h-8' alt='ystory52 logo' />
             <h1 className='text-2xl font-bold text-neutral-800'>회원가입</h1>

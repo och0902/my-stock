@@ -192,7 +192,7 @@ const updateWatchlistItem = asyncHandler(async (req, res) => {
       const updated = await Watchlist.findOneAndUpdate(
          { _id: id, user: req.user._id },
          { $set: result.value },
-         { new: true, runValidators: true }
+         { returnDocument: 'after', runValidators: true }
       );
 
       if (!updated) {
